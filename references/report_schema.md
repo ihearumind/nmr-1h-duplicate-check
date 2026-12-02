@@ -105,3 +105,17 @@ For cross-solvent or cross-nucleus pairs, state that they were marked non-compar
 - `HISTORY_HISTORY`
 
 This is the verification table for incremental uploads: a newly added file should produce `NEW_HISTORY` rows against every previously registered source.
+
+## Concise default output
+
+`nmr_results.csv` is the default output and contains only flagged pairs:
+
+- `sample_a`, `sample_b`
+- `comparison_type`
+- `weighted_range_score`
+- `global_cosine`
+- `verdict`
+
+Sample names in this file are normalized to CNP IDs. If both sides resolve to the same CNP ID, `(A)` and `(B)` are appended.
+
+Detailed files are generated only with `--full-report`; `--xlsx` also enables them.

@@ -141,3 +141,16 @@ Each pair is labelled:
 - `HISTORY_HISTORY`: both datasets came from earlier runs.
 
 Use `nmr_scope_breakdown.csv` to verify that the new file was actually compared with the full history.
+
+## Concise reporting
+
+The default run writes only `nmr_results.csv`. It contains high-confidence and suspected pairs, with sample IDs rather than full file names.
+
+In conversational reports:
+
+- list only high-confidence and suspected pairs;
+- use `CNP-xxx` identifiers;
+- omit acquisition dates and experiment suffixes;
+- do not enumerate output files unless the user asks.
+
+Use `--full-report` when an audit trail with all pairwise comparisons, QC, exclusions, range evidence, and scope counts is explicitly needed.

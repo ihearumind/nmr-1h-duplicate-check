@@ -59,6 +59,14 @@ def fnum(p: dict[str, str], key: str, default: float = 0.0) -> float:
         return float(default)
 
 
+def sample_label(name: str) -> str:
+    """Concise label for chat/CSV summaries: CNP ID when available, otherwise name without date."""
+    m = re.search(r"CNP-\d+(?:-\d+)?", name, re.I)
+    if m:
+        return m.group(0)
+    return re.sub(r"\s+\d{4}-\d{2}-\d{2}.*$", "", name).strip()
+
+
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -364,7 +372,8 @@ def main(argv=None):
     ap.add_argument("--loose-score", type=float, default=0.85)
     ap.add_argument("--high-global-cosine", type=float, default=0.97)
     ap.add_argument("--suspicious-global-cosine", type=float, default=0.85)
-    ap.add_argument("--xlsx", action="store_true", help="Write XLSX if openpyxl is available.")
+    ap.add_argument("--xlsx", action="store_true", help="Write the detailed XLSX report.")
+    ap.add_argument("--full-report", action="store_true", help="Write all detailed CSV/QC/evidence files. By default only nmr_results.csv is written.")
     args = ap.parse_args(argv)
 
     new_inventory = read_inventory(Path(args.inventory)) if args.inventory else (discover_datasets([Path(p) for p in args.root]) if args.root else None)
@@ -499,11 +508,25 @@ def main(argv=None):
     def write_csv(name,fields,data):
         with open(out/name,"w",newline="",encoding="utf-8-sig") as f:
             w=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore"); w.writeheader(); w.writerows(data)
-    write_csv("nmr_duplicate_pairs.csv",list(rows[0].keys()),high); write_csv("nmr_suspected_pairs.csv",list(rows[0].keys()),susp); write_csv("nmr_all_pairs.csv",list(rows[0].keys()),rows); write_csv("nmr_dataset_qc.csv",["doc","name","nucleus","solvent","pulprog","sfo1_mhz","source","parse_ok","fid_sha256","pdata_sha256","dataset"],qc); write_csv("nmr_range_evidence.csv",["name_a","name_b","range","score","coverage","cosine","energy_a","energy_b","peaks_a","peaks_b","weight"],evidence)
-    write_csv("nmr_scope_breakdown.csv", ["scope","comparison_type","pair_count","high_confidence","suspected","other"], scope_rows)
-    with open(out/"nmr_excluded.csv","w",newline="",encoding="utf-8-sig") as f:
-        w=csv.DictWriter(f,fieldnames=["doc","name","nucleus","solvent","source","parse_ok","fid","dataset"],extrasaction="ignore"); w.writeheader(); w.writerows(excluded)
-    if args.xlsx: build_xlsx(out/"nmr_duplicate_report.xlsx",rows,evidence,qc,high,susp,ranges,args)
-    print(f"Datasets parsed: {len(datasets)}; pairs: {len(rows)}; high: {len(high)}; suspected: {len(susp)}"); print(f"Outputs written to: {out.resolve()}")
+    concise = []
+    for r in high + susp:
+        label_a = sample_label(r["name_a"])
+        label_b = sample_label(r["name_b"])
+        if label_a == label_b:
+            label_a += " (A)"
+            label_b += " (B)"
+        concise.append({
+            "sample_a": label_a, "sample_b": label_b,
+            "comparison_type": r["comparison_type"], "weighted_range_score": r["weighted_range_score"],
+            "global_cosine": r["global_cosine"], "verdict": r["verdict"],
+        })
+    write_csv("nmr_results.csv", ["sample_a","sample_b","comparison_type","weighted_range_score","global_cosine","verdict"], concise)
+    if args.full_report or args.xlsx:
+        write_csv("nmr_duplicate_pairs.csv",list(rows[0].keys()),high); write_csv("nmr_suspected_pairs.csv",list(rows[0].keys()),susp); write_csv("nmr_all_pairs.csv",list(rows[0].keys()),rows); write_csv("nmr_dataset_qc.csv",["doc","name","nucleus","solvent","pulprog","sfo1_mhz","source","parse_ok","fid_sha256","pdata_sha256","dataset"],qc); write_csv("nmr_range_evidence.csv",["name_a","name_b","range","score","coverage","cosine","energy_a","energy_b","peaks_a","peaks_b","weight"],evidence)
+        write_csv("nmr_scope_breakdown.csv", ["scope","comparison_type","pair_count","high_confidence","suspected","other"], scope_rows)
+        with open(out/"nmr_excluded.csv","w",newline="",encoding="utf-8-sig") as f:
+            w=csv.DictWriter(f,fieldnames=["doc","name","nucleus","solvent","source","parse_ok","fid","dataset"],extrasaction="ignore"); w.writeheader(); w.writerows(excluded)
+        if args.xlsx: build_xlsx(out/"nmr_duplicate_report.xlsx",rows,evidence,qc,high,susp,ranges,args)
+    print(f"Datasets parsed: {len(datasets)}; pairs: {len(rows)}; high: {len(high)}; suspected: {len(susp)}"); print(f"Concise results: {(out/'nmr_results.csv').resolve()}")
 
 if __name__ == "__main__": main()
