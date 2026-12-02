@@ -145,9 +145,26 @@ def main():
         be_strings = extract_strings(data, True)
         # Some .mnova files contain both encodings. Prefer the encoding whose
         # candidate paths can actually be resolved, then fall back to the other.
-        le_items = resolve_inventory(le_strings, mnova, search_root, index, args.include_acqus_only, seen)
-        be_items = resolve_inventory(be_strings, mnova, search_root, index, args.include_acqus_only, seen) if not le_items else []
-        inventory.extend(le_items if le_items else be_items)
+        le_items = resolve_inventory(le_strings, mnova, search_root, index, args.include_acqus_only, set())
+        be_items = resolve_inventory(be_strings, mnova, search_root, index, args.include_acqus_only, set())
+        if le_items and be_items:
+            le_dates = {m.group(0) for item in le_items for m in [re.search(r"\d{4}-\d{2}-\d{2}", item["name"])] if m}
+            be_only = []
+            for item in be_items:
+                m = re.search(r"\d{4}-\d{2}-\d{2}", item["name"])
+                # BE-only entries are usually live spectra missing from the LE
+                # string table; keep them when they share a date with the LE set.
+                if m and m.group(0) in le_dates:
+                    be_only.append(item)
+            chosen = le_items + be_only
+        else:
+            chosen = le_items or be_items
+        for item in chosen:
+            key = str(Path(item["fid"]).resolve()).lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            inventory.append(item)
 
     out = Path(args.out)
     out.write_text(json.dumps(inventory, ensure_ascii=False, indent=2), encoding="utf-8")
