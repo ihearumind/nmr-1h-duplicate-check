@@ -116,6 +116,6 @@ This is the verification table for incremental uploads: a newly added file shoul
 - `global_cosine`
 - `verdict`
 
-Sample names in this file are normalized to CNP IDs. If both sides resolve to the same CNP ID, `(A)` and `(B)` are appended.
+Sample names in this file are normalized by removing dates and experiment suffixes. If both sides resolve to the same label, `(A)` and `(B)` are appended.
 
 Detailed files are generated only with `--full-report`; `--xlsx` also enables them.

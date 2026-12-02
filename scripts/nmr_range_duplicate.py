@@ -60,11 +60,10 @@ def fnum(p: dict[str, str], key: str, default: float = 0.0) -> float:
 
 
 def sample_label(name: str) -> str:
-    """Concise label for chat/CSV summaries: CNP ID when available, otherwise name without date."""
-    m = re.search(r"CNP-\d+(?:-\d+)?", name, re.I)
-    if m:
-        return m.group(0)
-    return re.sub(r"\s+\d{4}-\d{2}-\d{2}.*$", "", name).strip()
+    """Concise label: remove date and experiment suffix."""
+    label = re.sub(r"\s+\d{4}[-_./]\d{1,2}[-_./]\d{1,2}.*$", "", name).strip()
+    label = re.sub(r"\s+exp\d+\b.*$", "", label, flags=re.I).strip()
+    return label or name
 
 
 def sha256(path: Path) -> str:

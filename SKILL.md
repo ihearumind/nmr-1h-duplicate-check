@@ -36,7 +36,7 @@ For `.mnova` input, extract referenced Bruker paths first. The `.mnova` containe
      ```bash
      python scripts/extract_mnova_paths.py \
        --mnova "Document 3.mnova" "Document 4.mnova" "zfs.mnova" \
-       --search-root "F:/课题步骤" \
+       --search-root "F:/path/to/NMR" \
        --out inventory.json
      ```
 
@@ -72,7 +72,7 @@ For `.mnova` input, extract referenced Bruker paths first. The `.mnova` containe
 
 5. **Report**
    - Default output is concise: only `nmr_results.csv`, containing high-confidence and suspected pairs.
-   - In chat, list only high-confidence and suspected pairs. Use the CNP sample ID and omit acquisition dates, experiment suffixes, and long descriptors.
+   - In chat, list only high-confidence and suspected pairs. Use the local sample label and omit acquisition dates, experiment suffixes, and long descriptors.
    - Do not list output files unless the user asks for them.
    - Use `--full-report` only when detailed all-pairs, QC, evidence, or scope files are needed. `--xlsx` also enables the detailed report.
    - For a batch containing multiple files, keep source/scope details in the full report; summarize only the flagged pairs in chat.
@@ -122,7 +122,7 @@ Dependencies: `numpy`, `scipy`; `openpyxl` is optional but required for XLSX out
 - Do not decide from a single chemical-shift range; require at least two informative ranges.
 - Do not hide excluded files, parse failures, or non-comparable pairs in the full report.
 - Do not generate or attach the detailed report by default; write only `nmr_results.csv`.
-- When summarizing suspected pairs in chat, use CNP IDs only and omit acquisition dates.
+- When summarizing suspected pairs in chat, use short local sample labels only and omit acquisition dates.
 - Reuse one stable `--history-dir` for incremental batches; otherwise old datasets will not be carried into later comparisons.
 - Do not tune processing parameters separately for each spectrum.
 - Treat labels such as `HIGH_CONFIDENCE_DUPLICATE` as “same 1H spectral pattern”, not “same molecule”.

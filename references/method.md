@@ -149,7 +149,7 @@ The default run writes only `nmr_results.csv`. It contains high-confidence and s
 In conversational reports:
 
 - list only high-confidence and suspected pairs;
-- use `CNP-xxx` identifiers;
+- use short local sample labels;
 - omit acquisition dates and experiment suffixes;
 - do not enumerate output files unless the user asks.
 
